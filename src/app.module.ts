@@ -7,6 +7,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { UrlsModule } from './modules/urls/urls.module.js';
+import { RedirectModule } from './modules/redirect/redirect.module.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -47,6 +48,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       serviceId: 'url-shortener',
     }),
     UrlsModule,
+    RedirectModule,
   ],
   controllers: [AppController],
   providers: [AppService],

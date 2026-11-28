@@ -3,6 +3,7 @@ import { AppModule, ObserveInstrument } from './app.module.js';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor.js';
+import { RequestMethod } from '@nestjs/common';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
@@ -10,7 +11,14 @@ async function bootstrap() {
   });
   const configService = app.get<ConfigService>(ConfigService);
 
-  app.setGlobalPrefix('api');
+  app.setGlobalPrefix('api', {
+    exclude: [
+      {
+        path: ':code',
+        method: RequestMethod.GET,
+      },
+    ],
+  });
   app.useGlobalInterceptors(new TransformInterceptor());
 
   const config = new DocumentBuilder()

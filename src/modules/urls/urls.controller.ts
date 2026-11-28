@@ -1,15 +1,7 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Body,
-  Patch,
-  Param,
-  Delete,
-} from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Res } from '@nestjs/common';
 import { UrlsService } from './urls.service.js';
 import { CreateUrlDto } from './dto/create-url.dto.js';
-import { UpdateUrlDto } from './dto/update-url.dto.js';
+import type { Response } from 'express';
 
 @Controller('urls')
 export class UrlsController {
@@ -20,28 +12,20 @@ export class UrlsController {
     return this.urlsService.create(createUrlDto);
   }
 
-  @Get()
-  findAll() {
-    return this.urlsService.findAll();
+  @Get(':code')
+  findOne(@Param('code') code: string) {
+    return this.urlsService.findOne(code);
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.urlsService.findOne(+id);
-  }
+  @Get(':code/qr')
+  async findOneQr(@Param('code') code: string, @Res() res: Response) {
+    const qrBuffer = await this.urlsService.findOneQr(code);
 
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateUrlDto: UpdateUrlDto) {
-    return this.urlsService.update(+id, updateUrlDto);
-  }
+    res.set({
+      'Content-Type': 'image/png',
+      'Content-Disposition': `inline; filename="${code}.png"`,
+    });
 
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.urlsService.remove(+id);
+    return res.send(qrBuffer);
   }
 }
-
-// POST	/api/v1/urls	Create shortened URL
-// GET	/api/v1/urls/:code	Get URL information
-// GET	/api/v1/urls/:code/qr	Get QR Code image
-// GET	/:code	Redirect to original URL

@@ -1,10 +1,12 @@
 import {
   ConflictException,
+  GoneException,
   Injectable,
   InternalServerErrorException,
+  NotFoundException,
 } from '@nestjs/common';
 import { CreateUrlDto } from './dto/create-url.dto.js';
-import { UpdateUrlDto } from './dto/update-url.dto.js';
+import QRCode from 'qrcode';
 import { QueryFailedError, Repository } from 'typeorm';
 import { UrlEntity } from './entities/url.entity.js';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -14,6 +16,7 @@ import { generateShortCode } from '../../utils/generate-short-code.js';
 @Injectable()
 export class UrlsService {
   private readonly baseUrl: string;
+  private readonly expirationMs: number;
   private readonly maxRetries = 5;
 
   constructor(
@@ -25,6 +28,21 @@ export class UrlsService {
     this.baseUrl = this.configService
       .getOrThrow<string>('BASE_URL')
       .replace(/\/+$/, '');
+
+    // config expire
+    const expiration = this.configService.getOrThrow<string>('EXPIRED_DAYS');
+
+    const match = expiration.match(/^(\d+)d$/i);
+
+    if (!match || Number(match[1]) <= 0) {
+      throw new Error(
+        'EXPIRED_DAYS must be a positive number followed by "d", e.g. 60d',
+      );
+    }
+
+    const days = Number(match[1]);
+
+    this.expirationMs = days * 24 * 60 * 60 * 1000;
   }
 
   async create(createUrlDto: CreateUrlDto) {
@@ -48,7 +66,7 @@ export class UrlsService {
     const urlEntity = this.urlRepository.create({
       original_url: url,
       short_code: shortCode,
-      expires_at: null,
+      expires_at: new Date(Date.now() + this.expirationMs),
       is_active: true,
     });
 
@@ -105,19 +123,35 @@ export class UrlsService {
     );
   }
 
-  findAll() {
-    return `This action returns all urls`;
+  async findOne(code: string) {
+    const url = await this.urlRepository.findOne({
+      where: {
+        short_code: code,
+        is_active: true,
+      },
+    });
+
+    if (!url) {
+      throw new NotFoundException('Short URL not found');
+    }
+
+    return url;
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} url`;
-  }
+  async findOneQr(code: string) {
+    const url = await this.findOne(code);
 
-  update(id: number, updateUrlDto: UpdateUrlDto) {
-    return `This action updates a #${id} url`;
-  }
+    if (url.expires_at && url.expires_at <= new Date()) {
+      throw new GoneException('Short URL has expired');
+    }
 
-  remove(id: number) {
-    return `This action removes a #${id} url`;
+    const shortUrl = `${this.baseUrl}/${url.short_code}`;
+
+    return QRCode.toBuffer(shortUrl, {
+      type: 'png',
+      width: 300,
+      margin: 2,
+      errorCorrectionLevel: 'H',
+    });
   }
 }
