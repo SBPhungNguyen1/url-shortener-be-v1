@@ -15,3 +15,7 @@ DB_PORT=5434
 DB_USERNAME=postgres
 DB_PASSWORD=
 DB_DATABASE=url-shortener-db-v1
+
+#
+BASE_URL=http://localhost:3001
+EXPIRED_DAYS=60d

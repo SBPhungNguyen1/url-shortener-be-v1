@@ -1,4 +1,12 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+} from '@nestjs/common';
 import { UrlsService } from './urls.service.js';
 import { CreateUrlDto } from './dto/create-url.dto.js';
 import { UpdateUrlDto } from './dto/update-url.dto.js';
@@ -32,3 +40,8 @@ export class UrlsController {
     return this.urlsService.remove(+id);
   }
 }
+
+// POST	/api/v1/urls	Create shortened URL
+// GET	/api/v1/urls/:code	Get URL information
+// GET	/api/v1/urls/:code/qr	Get QR Code image
+// GET	/:code	Redirect to original URL
