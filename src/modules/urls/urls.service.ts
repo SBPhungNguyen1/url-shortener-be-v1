@@ -54,7 +54,10 @@ export class UrlsService {
     // 2. check custom alias avail
     if (alias) {
       const existingUrl = await this.urlRepository.findOne({
-        where: { short_code: alias },
+        where: {
+          short_code: alias,
+          is_active: true,
+        },
       });
 
       if (existingUrl) {
@@ -108,7 +111,7 @@ export class UrlsService {
     return {
       shorten_url: shortenUrl,
       url: savedUrl.original_url,
-      qr_image: `${this.baseUrl}/api/v1/urls/${savedUrl.short_code}/qr`,
+      qr_image: `${this.baseUrl}/api/urls/${savedUrl.short_code}/qr`,
     };
   }
 
@@ -133,6 +136,10 @@ export class UrlsService {
 
     if (!url) {
       throw new NotFoundException('Short URL not found');
+    }
+
+    if (url.expires_at && url.expires_at <= new Date()) {
+      throw new GoneException('Short URL has expired');
     }
 
     return url;

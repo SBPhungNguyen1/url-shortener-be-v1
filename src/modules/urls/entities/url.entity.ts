@@ -6,7 +6,7 @@ export class UrlEntity extends BaseEntity {
   @Column({ type: 'text' })
   original_url!: string;
 
-  @Column({ type: 'varchar', unique: true })
+  @Column({ type: 'varchar' })
   short_code!: string;
 
   @Column({ type: 'timestamptz', nullable: true })

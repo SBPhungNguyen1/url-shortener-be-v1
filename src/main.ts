@@ -2,7 +2,6 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule, ObserveInstrument } from './app.module.js';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
-import { TransformInterceptor } from './common/interceptors/transform.interceptor.js';
 import { RequestMethod } from '@nestjs/common';
 
 async function bootstrap() {
@@ -19,7 +18,13 @@ async function bootstrap() {
       },
     ],
   });
-  app.useGlobalInterceptors(new TransformInterceptor());
+
+  // CORS
+  app.enableCors({
+    origin: ['http://localhost:3000'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  });
 
   const config = new DocumentBuilder()
     .setTitle('Url Shortener BE API')
