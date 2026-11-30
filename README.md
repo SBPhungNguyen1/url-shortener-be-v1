@@ -1,126 +1,422 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# BonLink — URL Shortener Backend
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+A URL shortening REST API built with **NestJS 12**, **TypeScript**, and **PostgreSQL**.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+BonLink converts long URLs into short, shareable links. It supports custom aliases, QR code generation, automatic link expiration, and HTTP redirects. Cloudflare Turnstile is used to verify requests before creating short links.
 
-## Description
+The project is designed as a lightweight backend service with a simple API and a PostgreSQL database.
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## Highlights
 
-## Project setup
+- **URL Shortening** — Generate short links from long URLs.
+- **Custom Aliases** — Allow users to provide their own short codes.
+- **QR Code Generation** — Generate PNG QR codes for short links.
+- **URL Redirection** — Redirect short links to their original destinations using HTTP `302`.
+- **Automatic Expiration** — Links expire after a configurable period.
+- **Scheduled Cleanup** — A configurable cron job deactivates expired links.
+- **Bot Protection** — Verify link creation requests with Cloudflare Turnstile.
+- **API Documentation** — Explore endpoints through Swagger UI.
 
-```bash
-$ pnpm install
+## Tech Stack
+
+| Category            | Technology                         |
+| ------------------- | ---------------------------------- |
+| Runtime             | Node.js                            |
+| Framework           | NestJS 12                          |
+| Language            | TypeScript                         |
+| Database            | PostgreSQL                         |
+| ORM                 | TypeORM                            |
+| Configuration       | `@nestjs/config`                   |
+| API Documentation   | Swagger / OpenAPI                  |
+| Validation Metadata | class-validator, class-transformer |
+| Bot Protection      | Cloudflare Turnstile               |
+| QR Code             | qrcode                             |
+| Scheduling          | @nestjs/schedule, cron             |
+| Testing             | Vitest, Supertest                  |
+| Code Quality        | oxlint, Prettier                   |
+| Package Manager     | pnpm                               |
+| Local Database      | Docker Compose                     |
+
+## Architecture
+
+The application follows the modular architecture provided by NestJS.
+
+```text
+src/
+├── main.ts
+├── app.module.ts
+├── common/
+│   ├── base/
+│   ├── decorators/
+│   ├── entities/
+│   └── interceptors/
+├── modules/
+│   ├── urls/
+│   │   ├── dto/
+│   │   ├── entities/
+│   │   ├── urls.controller.ts
+│   │   ├── urls.service.ts
+│   │   ├── urls.cron.ts
+│   │   └── turnstile.service.ts
+│   └── redirect/
+│       ├── redirect.controller.ts
+│       └── redirect.service.ts
+└── utils/
+    └── generate-short-code.ts
+
+test/
+└── app.e2e-spec.ts
 ```
 
-## Compile and run the project
+### Main Modules
+
+| Module     | Responsibility                                                      |
+| ---------- | ------------------------------------------------------------------- |
+| `urls`     | Create short URLs, retrieve URL information, and generate QR codes. |
+| `redirect` | Resolve short codes and redirect users to their original URLs.      |
+| `common`   | Shared entities, decorators, DTOs, and response interceptors.       |
+
+### URL Creation Flow
+
+1. The client sends a long URL, an optional custom alias, and a Turnstile token.
+2. The backend verifies the token with Cloudflare Turnstile.
+3. The backend generates a short code or uses the requested alias.
+4. The URL is saved in PostgreSQL with an expiration date.
+5. The API returns the short URL and QR code endpoint.
+
+### Short Code Generation
+
+Generated short codes contain 7 characters selected from a 62-character alphabet.
+
+The implementation uses Node.js `crypto.randomBytes` with rejection sampling to avoid modulo bias.
+
+## Prerequisites
+
+Before running the project, make sure you have:
+
+- [Node.js](https://nodejs.org/) — Node.js 24 was used during development.
+- [pnpm](https://pnpm.io/) — pnpm 10.
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) — Required for the local PostgreSQL container.
+- A PostgreSQL database.
+- A Cloudflare Turnstile secret key — Required for creating short links.
+
+## Getting Started
+
+### 1. Clone the repository
 
 ```bash
-# development
-$ pnpm run start
+git clone https://github.com/SBPhungNguyen1/url-shortener-be-v1.git
 
-# watch mode
-$ pnpm run start:dev
-
-# production mode
-$ pnpm run start:prod
+cd url-shortener-be-v1
 ```
 
-## Run tests
+### 2. Install dependencies
 
 ```bash
-# unit tests
-$ pnpm run test
-
-# e2e tests
-$ pnpm run test:e2e
-
-# test coverage
-$ pnpm run test:cov
+pnpm install
 ```
+
+### 3. Configure environment variables
+
+Create your local environment file from the provided template:
+
+**Windows PowerShell**
+
+```powershell
+Copy-Item .env.ex .env
+```
+
+**macOS / Linux**
+
+```bash
+cp .env.ex .env
+```
+
+Update the values in `.env`:
+
+```dotenv
+NODE_ENV=development
+TZ=Asia/Ho_Chi_Minh
+PORT=3001
+
+CORS_ORIGINS=http://localhost:3000
+
+DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@localhost:5434/url-shortener-db-v1
+
+BASE_URL=http://localhost:3001
+EXPIRED_DAYS=60d
+
+CLOUDFLARE_TURNSTILE_SECRET_KEY=YOUR_TURNSTILE_SECRET_KEY
+
+ENABLE_CRON=false
+CRON_EXPRESSION=0 0 * * *
+```
+
+See [Environment Variables](#environment-variables) for details.
+
+### 4. Start PostgreSQL with Docker Compose
+
+The repository includes a `docker-compose.yml` file for running a local PostgreSQL instance.
+
+```bash
+docker compose up -d
+```
+
+Check the container status:
+
+```bash
+docker compose ps
+```
+
+To stop the database:
+
+```bash
+docker compose down
+```
+
+To stop the database and remove its persisted data:
+
+```bash
+docker compose down -v
+```
+
+> **Database connection note:** The current application database configuration enables SSL for `DATABASE_URL`, while the bundled local PostgreSQL container does not provide SSL by default. Before using the Compose database, configure the application's PostgreSQL SSL option to be disabled in development. Do not disable SSL for a production database connection unless your deployment environment explicitly permits it.
+
+### 5. Run the application
+
+Start the NestJS development server:
+
+```bash
+pnpm dev
+```
+
+The API will be available at:
+
+- API base URL: `http://localhost:3001/api`
+- Swagger UI: `http://localhost:3001/api-docs`
+- Short-link redirect: `http://localhost:3001/:code`
+
+The default port is `3001`.
+
+## Environment Variables
+
+| Variable                          | Required              | Description                                                                                              |
+| --------------------------------- | --------------------- | -------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`                        | Yes                   | Application environment. TypeORM schema synchronization is enabled only when the value is `development`. |
+| `TZ`                              | Yes                   | Application, database session, and cron timezone.                                                        |
+| `PORT`                            | No                    | HTTP server port. Defaults to `3001`.                                                                    |
+| `CORS_ORIGINS`                    | No                    | Comma-separated list of allowed frontend origins. Defaults to `http://localhost:3000`.                   |
+| `DATABASE_URL`                    | Yes                   | PostgreSQL connection string.                                                                            |
+| `BASE_URL`                        | Yes                   | Public base URL used to construct short links and QR codes.                                              |
+| `EXPIRED_DAYS`                    | Yes                   | Link lifetime, using a positive integer followed by `d`, for example `60d`.                              |
+| `CLOUDFLARE_TURNSTILE_SECRET_KEY` | Yes for link creation | Cloudflare Turnstile secret key used for server-side verification.                                       |
+| `ENABLE_CRON`                     | No                    | Set to `true` to enable scheduled expiration cleanup.                                                    |
+| `CRON_EXPRESSION`                 | No                    | Cron expression for the cleanup schedule. Defaults to `0 0 * * *`.                                       |
+| `OBSERVE_APP_KEY`                 | No                    | Application key for NestJS Observe.                                                                      |
+| `OBSERVE_APP_SECRET`              | No                    | Application secret for NestJS Observe.                                                                   |
+
+Docker Compose also reads the following database-related variables from `.env`:
+
+- `CONTAINER_NAME`
+- `DB_HOST`
+- `DB_PORT`
+- `DB_USERNAME`
+- `DB_PASSWORD`
+- `DB_DATABASE`
+
+**Important:** Keep `.env` and all secret keys out of version control. Never expose the Turnstile secret key in frontend code or public repositories.
+
+## API Reference
+
+Swagger UI provides interactive API documentation:
+
+```text
+http://localhost:3001/api-docs
+```
+
+### Endpoints
+
+| Method | Endpoint             | Description                             |
+| ------ | -------------------- | --------------------------------------- |
+| `POST` | `/api/urls`          | Create a short URL.                     |
+| `GET`  | `/api/urls/:code`    | Retrieve information about a short URL. |
+| `GET`  | `/api/urls/:code/qr` | Generate and return a QR code as PNG.   |
+| `GET`  | `/:code`             | Redirect to the original URL.           |
+
+### Create a Short URL
+
+**Request**
+
+```http
+POST /api/urls
+Content-Type: application/json
+```
+
+```json
+{
+  "url": "https://example.com/a/very/long/path",
+  "alias": "my-link",
+  "turnstileToken": "YOUR_TURNSTILE_TOKEN"
+}
+```
+
+The `alias` field is optional. If omitted, the backend generates a random short code.
+
+**Successful response**
+
+```json
+{
+  "code": 201,
+  "message": "Success",
+  "data": {
+    "shorten_url": "http://localhost:3001/my-link",
+    "url": "https://example.com/a/very/long/path",
+    "qr_image": "http://localhost:3001/api/urls/my-link/qr"
+  }
+}
+```
+
+### Retrieve a Short URL
+
+```http
+GET /api/urls/my-link
+```
+
+Returns the stored URL information.
+
+### Generate a QR Code
+
+```http
+GET /api/urls/my-link/qr
+```
+
+Returns a `300 × 300` PNG image with high error correction.
+
+### Redirect to the Original URL
+
+```http
+GET /my-link
+```
+
+Returns an HTTP `302 Found` redirect to the original destination.
+
+### Common Error Responses
+
+| Status                      | Description                               |
+| --------------------------- | ----------------------------------------- |
+| `403 Forbidden`             | Turnstile verification failed.            |
+| `404 Not Found`             | Short URL does not exist or is inactive.  |
+| `409 Conflict`              | Requested custom alias already exists.    |
+| `410 Gone`                  | Short URL has expired.                    |
+| `500 Internal Server Error` | An unexpected server-side error occurred. |
+
+Successful API responses use a consistent `{ code, message, data }` response structure, except for redirect and QR code endpoints.
+
+## Database
+
+BonLink uses PostgreSQL with TypeORM.
+
+The current implementation has one primary business entity:
+
+### `UrlEntity`
+
+| Column         | Description                           |
+| -------------- | ------------------------------------- |
+| `id`           | UUID primary key.                     |
+| `original_url` | Original destination URL.             |
+| `short_code`   | Generated short code or custom alias. |
+| `expires_at`   | Expiration timestamp.                 |
+| `is_active`    | Indicates whether the link is active. |
+| `created_at`   | Record creation timestamp.            |
+| `updated_at`   | Last update timestamp.                |
+| `deleted_at`   | Nullable soft-delete timestamp.       |
+
+**Schema management:** TypeORM synchronization is enabled in development. It is disabled in other environments. The repository does not currently include database migrations, so production deployments must provision the required schema separately.
+
+## Available Scripts
+
+| Command            | Description                                   |
+| ------------------ | --------------------------------------------- |
+| `pnpm dev`         | Start the development server with watch mode. |
+| `pnpm start`       | Start the application without watch mode.     |
+| `pnpm start:debug` | Start the application in debug mode.          |
+| `pnpm build`       | Build the application into `dist/`.           |
+| `pnpm start:prod`  | Run the compiled production application.      |
+| `pnpm lint`        | Run oxlint.                                   |
+| `pnpm format`      | Format source files with Prettier.            |
+| `pnpm test`        | Run unit tests with Vitest.                   |
+| `pnpm test:watch`  | Run tests in watch mode.                      |
+| `pnpm test:cov`    | Run tests with coverage reporting.            |
+| `pnpm test:e2e`    | Run end-to-end tests.                         |
 
 ## Deployment
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+BonLink can be deployed to a Node.js hosting platform with a reachable PostgreSQL database.
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+The following steps describe the general deployment process:
 
-```bash
-$ pnpm install -g @nestjs/mau
-$ mau deploy
-```
+1. Create a PostgreSQL database and provision the required `urls` table.
+2. Configure the production environment variables on your hosting platform.
+3. Set `NODE_ENV=production`.
+4. Set `DATABASE_URL` to your production PostgreSQL connection string.
+5. Set `BASE_URL` to the public backend URL.
+6. Set `CORS_ORIGINS` to the frontend's production origin.
+7. Configure your Cloudflare Turnstile secret key.
+8. Install dependencies and build the application.
+9. Start the compiled application.
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Observability
-
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
-
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-This project is already instrumented. To connect it, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
+Typical build and start commands:
 
 ```bash
-$ npx @nestjs/observe link
+pnpm install --frozen-lockfile
+pnpm build
+pnpm start:prod
 ```
 
-It writes the app key and secret into `.env` and makes every `nest start` script (`start`, `start:dev`, `start:debug`) load it. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
+### Production Considerations
 
-Or do it by hand: create an application and an API key at [observe.nestjs.com](https://observe.nestjs.com), and set the pair as `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment the app runs in.
+- Ensure the PostgreSQL schema exists before starting the application because schema synchronization is disabled outside development.
+- Enable the expiration cron job with `ENABLE_CRON=true` if automatic cleanup is required.
+- Keep `BASE_URL` consistent with the public backend domain.
+- Configure database SSL according to your hosting provider.
+- Ensure runtime dependencies such as `qrcode` are installed in production. In the current project configuration, `qrcode` is listed under `devDependencies` even though it is imported by application code; move it to `dependencies` before using a production-only install.
 
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
+## Testing
 
-## Resources
+The project uses Vitest, `@nestjs/testing`, and Supertest.
 
-Check out a few resources that may come in handy when working with NestJS:
+Test files are located alongside the modules they cover, with an additional end-to-end test under `test/`.
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+Run unit tests:
 
-## Support
+```bash
+pnpm test
+```
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+Run end-to-end tests:
 
-## Stay in touch
+```bash
+pnpm test:e2e
+```
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+> **Current testing status:** The existing tests are still largely based on NestJS starter scaffolding. Some unit tests currently require additional dependency mocks, and the end-to-end test requires a configured database and environment variables. Automated coverage for the main URL-shortening flows is still a work in progress.
+
+## Current Scope and Limitations
+
+The current version focuses on the core URL-shortening workflow.
+
+| Area                         | Current Status            |
+| ---------------------------- | ------------------------- |
+| URL creation and redirection | Implemented               |
+| Custom aliases               | Implemented               |
+| QR code generation           | Implemented               |
+| Automatic expiration         | Implemented               |
+| Scheduled cleanup            | Implemented, configurable |
 
 ## License
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+This project is currently marked as `UNLICENSED` in `package.json` and does not include a license file.
+
+## Made with Passion
+
+_Built with curiosity, shaped by code, and made to connect_
