@@ -12,6 +12,7 @@ import { UrlEntity } from './entities/url.entity.js';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ConfigService } from '@nestjs/config';
 import { generateShortCode } from '../../utils/generate-short-code.js';
+import { TurnstileService } from './turnstile.service.js';
 
 @Injectable()
 export class UrlsService {
@@ -24,6 +25,8 @@ export class UrlsService {
     private readonly urlRepository: Repository<UrlEntity>,
 
     private readonly configService: ConfigService,
+
+    private readonly turnstileService: TurnstileService,
   ) {
     this.baseUrl = this.configService
       .getOrThrow<string>('BASE_URL')
@@ -46,6 +49,8 @@ export class UrlsService {
   }
 
   async create(createUrlDto: CreateUrlDto) {
+    await this.turnstileService.verify(createUrlDto.turnstileToken);
+
     const { url, alias } = createUrlDto;
 
     // 1. use custom alias or gen random code

@@ -7,6 +7,7 @@ FALLBACK_LANGUAGE=vi
 TZ=Asia/Ho_Chi_Minh
 REQUEST_BODY_LIMIT=50mb
 
+# Cron
 ENABLE_CRON=false
 CRON_EXPRESSION=0 0 * * *
 
@@ -21,6 +22,7 @@ DB_DATABASE=url-shortener-db-v1
 # Supabase
 DATABASE_URL=
 
-#
+# In-web Config
 BASE_URL=http://localhost:3001
 EXPIRED_DAYS=60d
+CLOUDFLARE_TURNSTILE_SECRET_KEY=

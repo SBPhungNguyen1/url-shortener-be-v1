@@ -10,4 +10,11 @@ export class CreateUrlDto {
   @MinLength(5)
   @ApiPropertyOptional({ example: '' })
   alias?: string;
+
+  @IsString()
+  @ApiProperty({
+    example: '1x00000000000000000000AA',
+    description: 'Cloudflare Turnstile verification token',
+  })
+  turnstileToken!: string;
 }
