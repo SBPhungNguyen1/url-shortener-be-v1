@@ -413,6 +413,13 @@ The current version focuses on the core URL-shortening workflow.
 | Automatic expiration         | Implemented               |
 | Scheduled cleanup            | Implemented, configurable |
 
+## Related Repositories
+
+| Repository                                                                | Description             |
+| ------------------------------------------------------------------------- | ----------------------- |
+| [BonLink Frontend](https://github.com/SBPhungNguyen1/url-shortener-fe-v1) | Next.js web application |
+| [BonLink Backend](https://github.com/SBPhungNguyen1/url-shortener-be-v1)  | NestJS REST API         |
+
 ## License
 
 This project is currently marked as `UNLICENSED` in `package.json` and does not include a license file.
